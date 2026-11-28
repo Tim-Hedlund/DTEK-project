@@ -1,0 +1,33 @@
+#ifndef PLAYER_H
+#define PLAYER_H
+
+#include <stdint.h>
+#include "fixmath.h"
+#include "renderer.h"
+#include "world.h"
+
+#define PLAYER_MAX_HEALTH 3
+
+typedef enum {
+    ACTION_RUN = 0,
+    ACTION_JUMP,
+    ACTION_DUCK
+} PlayerAction;
+
+typedef struct {
+    Camera cam;
+    fix_t speed;
+    uint32_t score;
+    int health;
+    int invuln_timer;
+    PlayerAction action;
+    int action_timer;
+    int is_turning;
+    int target_angle;
+    int turn_step;
+} Player;
+
+void player_init(Player *p);
+void player_damage(Player *p, int amount);
+void player_is_alive(const Player *p);
+#endif
