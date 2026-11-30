@@ -4,6 +4,7 @@
 #include "renderer.h"
 #include "dtekv-lib.h"
 #include "assets.h"
+#include "player.h"
 
 void handle_interrupt(unsigned _irq) {}
 
@@ -38,15 +39,8 @@ int main(void) {
     World world;
     world_init(&world, hardware_get_cycles());
 
-    Camera cam = {
-        .x     = INT_TO_FIX(PLAYER_START_X) + FIX_HALF,
-        .y     = INT_TO_FIX(PLAYER_START_Y) + FIX_HALF,
-        .z     = 0,
-        .angle = 0
-    };
-
-    const fix_t move_speed = FIX_ONE / 16;
-    const int   turn_speed = 8;
+    Player player;
+    player_init(&player);
     uint32_t    frame_count = 0;
 
     //display main menu/intro screen
@@ -65,7 +59,9 @@ int main(void) {
 
         //INPUT:
         hardware_poll_input();
+        player_update(&player, &world);
 
+        /* movement and turning has been moved to the player.c file instead of being here
         //Turning (bad as it doesnt lock the player to the center and only uses the switch)
         if (hardware_get_switch(1)) cam.angle = (cam.angle + turn_speed) & ANGLE_MASK;
         if (hardware_get_switch(2)) cam.angle = (cam.angle - turn_speed) & ANGLE_MASK;
@@ -102,6 +98,8 @@ int main(void) {
         //standing
         else                             cam.z =  0;
 
+        */
+
         //theme selector, dont quite know how this should work when finished
         int theme_id = THEME_BRICK;
         if (hardware_get_switch(4)) {
@@ -110,7 +108,7 @@ int main(void) {
 
         //RENDERING:
         RenderStats stats;
-        renderer_draw_frame(hardware_get_backbuffer(), &world, &cam, theme_id, &stats);
+        renderer_draw_frame(hardware_get_backbuffer(), &world, &player.cam, theme_id, &stats);
 
         //fps display on 7segment
         if (stats.total_cycles > 0) {
