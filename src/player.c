@@ -30,6 +30,10 @@ void player_damage(Player *p, int amount){
     p->invuln_timer = INVULN_FRAMES;
 }
 
+int player_is_alive(const Player *p){
+    return p->health > 0;
+}
+
 void player_update(Player *p, World *world){
     if(p->invuln_timer > 0){
         p->invuln_timer--;
