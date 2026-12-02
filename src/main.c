@@ -39,6 +39,16 @@ static void print_stat_line(char *label, uint32_t cyc, uint32_t total) {
     print("%)\n");
 }
 
+static void update_leds(const Player *p){
+    if (hardware_get_switch(5)) {
+        int level = 1 + ((p->speed - PLAYER_BASE_SPEED) * 9) / (PLAYER_MAX_SPEED - PLAYER_BASE_SPEED);
+        hardware_set_leds(level);
+    } else {
+        int hp = (p->invuln_timer == 0 || (p->invuln_timer & 4)) ? p->health : 0;
+        hardware_set_leds(hp);
+    }
+}
+
 int main(void) {
     hardware_init();
 
@@ -71,34 +81,35 @@ int main(void) {
                     break;
                 }
 
-            int theme_id = THEME_BRICK;
+                update_leds(&player);
 
-            if (hardware_get_switch(4)) {
-                theme_id = THEME_MOSSY;
-            }
+                int theme_id = THEME_BRICK;
 
-            RenderStats stats;
-            renderer_draw_frame(hardware_get_backbuffer(), &world, &player.cam, theme_id, &stats);
+                if (hardware_get_switch(4)) {
+                    theme_id = THEME_MOSSY;
+                }
+
+                RenderStats stats;
+                renderer_draw_frame(hardware_get_backbuffer(), &world, &player.cam, theme_id, &stats);
             
-            hardware_display_number(player.score);
+                hardware_display_number(player.score);
 
-            //prints frame data every 60 frames
-            if ((frame_count++ % 60) == 0) {
-                print("--- Frame Profile ---\n");
-                print_stat_line("BG fill : ", stats.bg_cycles,    stats.total_cycles);
-                print_stat_line("DDA     : ", stats.dda_cycles,   stats.total_cycles);
-                print_stat_line("Draw    : ", stats.draw_cycles,  stats.total_cycles);
-                print_stat_line("Total   : ", stats.total_cycles, stats.total_cycles);
-            }
+                //prints frame data every 60 frames
+                if ((frame_count++ % 60) == 0) {
+                    print("--- Frame Profile ---\n");
+                    print_stat_line("BG fill : ", stats.bg_cycles,    stats.total_cycles);
+                    print_stat_line("DDA     : ", stats.dda_cycles,   stats.total_cycles);
+                    print_stat_line("Draw    : ", stats.draw_cycles,  stats.total_cycles);
+                    print_stat_line("Total   : ", stats.total_cycles, stats.total_cycles);
+                }
 
-            hardware_swap_buffers();
-            break;
-
-            
+                hardware_swap_buffers();
+                break;
             }
 
             case STATE_GAMEOVER:
                 hardware_display_number(player.score);
+                hardware_set_leds(0);
 
                 if(hardware_btn_pressed()) {
                     world_init(&world, hardware_get_cycles());

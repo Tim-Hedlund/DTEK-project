@@ -1,9 +1,9 @@
 #include "player.h"
 #include "hardware.h"
 
-#define BASE_SPEED    (FIX_ONE / 16)
+#define SPEED_STEP (FIX_ONE / 256)
 #define INVULN_FRAMES 45
-#define DODGE_FRAMES 18
+#define DODGE_FRAMES 30
 #define TURN_SPEED    (ANGLE_90 / 8)
 
 void player_init(Player *p) {
@@ -11,7 +11,7 @@ void player_init(Player *p) {
     p->cam.y = INT_TO_FIX(PLAYER_START_Y) + FIX_HALF;
     p->cam.z = 0;
     p->cam.angle = 0;
-    p->speed = BASE_SPEED;
+    p->speed = PLAYER_BASE_SPEED;
     p->score = 0;
     p->health = PLAYER_MAX_HEALTH;
     p->invuln_timer = 0;
@@ -109,6 +109,11 @@ void player_update(Player *p, World *world){
         p->cam.y = FIX_HALF;
         p->cam.angle = 0;
         p->score++;
+    }
+
+    p->speed = PLAYER_BASE_SPEED + p->score * SPEED_STEP;
+    if (p->speed > PLAYER_MAX_SPEED) {
+        p->speed = PLAYER_MAX_SPEED;
     }
 
     gx = FIX_TO_INT(p->cam.x);
