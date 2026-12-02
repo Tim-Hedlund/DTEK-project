@@ -29,6 +29,6 @@ typedef struct {
 
 void player_init(Player *p);
 void player_damage(Player *p, int amount);
-void player_is_alive(const Player *p);
+int player_is_alive(const Player *p);
 void player_update(Player *p, World *world);
 #endif
