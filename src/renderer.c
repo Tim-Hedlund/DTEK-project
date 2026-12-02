@@ -2,7 +2,7 @@
 #include "hardware.h"
 #include "assets.h"
 
-#define FOV_SCALE     43254 // ~0.66 in Q16.16 (~66 deg FOV)
+#define FOV_SCALE     43254 // typ 0.66 i Q16.16
 #define MAX_RAY_STEPS 28
 #define MAX_OBS       2
 #define MIN_DIST      4096  // 0.0625, avoid divide by 0
@@ -31,6 +31,7 @@ static void draw_background(uint8_t *fb, uint8_t ceil_color, uint8_t floor_color
     }
 }
 
+//get where we hit on a texture
 static inline int compute_tex_x(
     const Camera *cam,
     fix_t dist,
@@ -44,7 +45,6 @@ static inline int compute_tex_x(
         wallX = cam->x + fix_mul(dist, rayDirX);
     }
 
-    // Fractional part [0..65535] mapped to [0..31]
     int texX = (wallX & (FIX_ONE - 1)) >> (FIX_SHIFT - TEX_SHIFT);
 
     if ((side == 0 && rayDirX > 0) || (side == 1 && rayDirY < 0)) {
@@ -53,6 +53,7 @@ static inline int compute_tex_x(
     return texX;
 }
 
+//one rays draw command, for each "hit"
 static inline void draw_textured_vspan(
     uint8_t *fb,
     int x,
@@ -75,10 +76,11 @@ static inline void draw_textured_vspan(
     fix_t texStep = (tex_h << FIX_SHIFT) / spanH;
     fix_t texPos  = (drawStart - y0) * texStep;
 
-    uint8_t *p = fb + drawStart * SCREEN_W + x;
+    uint16_t *p = (uint16_t *)(fb + drawStart * SCREEN_W + x);
     for (int y = drawStart; y <= drawEnd; y++) {
-        *p = tex_col[(texPos >> FIX_SHIFT) & tex_mask];
-        p += SCREEN_W;
+        uint8_t c = tex_col[(texPos >> FIX_SHIFT) & tex_mask];
+        *p = ((uint16_t)c << 8) | c;
+        p += SCREEN_W / 2;
         texPos += texStep;
     }
 }
@@ -102,12 +104,12 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
     int startMapY = FIX_TO_INT(cam->y);
 
     fix_t cameraX = -FIX_ONE;
-    const fix_t cameraX_step = (2 * FIX_ONE) / SCREEN_W;
+    const fix_t cameraX_step = (2 * FIX_ONE) / (SCREEN_W / 2);
 
     uint32_t dda_total  = 0;
     uint32_t draw_total = 0;
 
-    for (int x = 0; x < SCREEN_W; x++) {
+    for (int x = 0; x < SCREEN_W; x += 2) {
         uint32_t t_dda_start = hardware_get_cycles();
 
         fix_t rayDirX = dirX + fix_mul(planeX, cameraX);
