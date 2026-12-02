@@ -192,10 +192,10 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
             }
             if (perpDist < MIN_DIST) perpDist = MIN_DIST;
 
-            int lineH  = (SCREEN_H << FIX_SHIFT) / perpDist;
+            int lineH = (SCREEN_H << FIX_SHIFT) / perpDist;
             int zShift = (int)(((int64_t)lineH * cam->z) >> FIX_SHIFT);
-            int y0     = (SCREEN_H - lineH) / 2 + zShift;
-            int y1     = y0 + lineH;
+            int y0 = (SCREEN_H - lineH) / 2 + zShift;
+            int y1 = y0 + lineH;
 
             int texX = compute_tex_x(cam, perpDist, rayDirX, rayDirY, side);
             const uint8_t *col = theme->wall[texX & TEX_MASK];
@@ -207,10 +207,10 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
             fix_t d = obs_dist[i];
             if (d < MIN_DIST) d = MIN_DIST;
 
-            int lineH  = (SCREEN_H << FIX_SHIFT) / d;
+            int lineH = (SCREEN_H << FIX_SHIFT) / d;
             int zShift = (int)(((int64_t)lineH * cam->z) >> FIX_SHIFT);
-            int y0     = (SCREEN_H - lineH) / 2 + zShift;
-            int y1     = y0 + lineH;
+            int y0 = (SCREEN_H - lineH) / 2 + zShift;
+            int y1 = y0 + lineH;
 
             int texX = compute_tex_x(cam, d, rayDirX, rayDirY, obs_side[i]);
 
