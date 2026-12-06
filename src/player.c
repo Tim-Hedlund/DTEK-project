@@ -3,7 +3,7 @@
 #include "player.h"
 #include "hardware.h"
 
-#define SPEED_STEP (FIX_ONE / 15360)
+#define SPEED_STEP (FIX_ONE / 256)
 #define INVULN_FRAMES 45
 #define DODGE_FRAMES 30
 #define TURN_SPEED    (ANGLE_90 / 8)
