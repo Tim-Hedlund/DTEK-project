@@ -3,6 +3,7 @@
 #include "fixmath.h"
 #include "world.h"
 #include "hardware.h"
+#include "string.h"
 
 typedef struct {
     fix_t x;
