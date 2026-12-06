@@ -1,7 +1,6 @@
 #include "renderer.h"
 #include "hardware.h"
 #include "assets.h"
-#include "string.h"
 
 #define FOV_SCALE     43254 // ~0.66 in Q16.16 (~66 deg FOV)
 #define MAX_RAY_STEPS 28
