@@ -5,7 +5,7 @@
 
 #define SPEED_STEP (FIX_ONE / 7680)  
 #define INVULN_FRAMES 45
-#define DODGE_FRAMES 30
+#define DODGE_FRAMES 20
 #define TURN_SPEED    (ANGLE_90 / 8)
 
 void player_init(Player *p) {
@@ -43,6 +43,8 @@ void player_update(Player *p, World *world){
     }
 
     if (p->is_turning) {
+        p->cam.z = 0;   
+        p->action_timer = 1;
         p->cam.angle = (p->cam.angle + p->turn_step) & ANGLE_MASK;
         if (p->cam.angle == p->target_angle) {
             p->is_turning = 0;
