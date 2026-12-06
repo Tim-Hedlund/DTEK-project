@@ -33,9 +33,9 @@ static void print_uint(uint32_t v) {
 static void print_stat_line(char *label, uint32_t cyc, uint32_t total) {
     uint32_t pct = (total > 0) ? ((cyc * 100u) / total) : 0;
     print(label);
-    print_uint(cyc);
+    print_dec(cyc);
     print(" cyc (");
-    print_uint(pct);
+    print_dec(pct);
     print("%)\n");
 }
 
