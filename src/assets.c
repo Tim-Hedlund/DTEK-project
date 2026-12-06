@@ -1,3 +1,5 @@
+//Tim, allt i textures foldern är kört genom en AI för att color correcta till rgb 332.
+
 #include "assets.h"
 #include "hardware.h"
 #include "textures/brick.h"
@@ -9,7 +11,7 @@
 static const Theme themes[THEME_COUNT] = {
     [THEME_BRICK] = {
         .wall        = brick_tex,
-        .low_bar     = mossy_low_bar_tex,  // Can reuse any texture as a placeholder for free
+        .low_bar     = mossy_low_bar_tex,
         .high_bar    = mossy_high_bar_tex,
         .ceil_color  = RGB332(1, 1, 0),
         .floor_color = RGB332(2, 1, 0),

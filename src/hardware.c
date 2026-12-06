@@ -1,4 +1,4 @@
-//allt av Tim
+//Främst Tim
 
 #include "hardware.h"
 
@@ -74,7 +74,11 @@ void hardware_swap_buffers(void) {
     while (VGA_DMA[3] & 1) {}
 
     // Flip to the other buffer for the next frame
-    back_buffer = (back_buffer == VGA_BUF_0) ? VGA_BUF_1 : VGA_BUF_0;
+    if (back_buffer == VGA_BUF_0) {
+        back_buffer = VGA_BUF_1;
+    } else {
+        back_buffer = VGA_BUF_0;
+    }
 }
 
 void hardware_poll_input(void) {
@@ -103,7 +107,11 @@ void hardware_set_leds(int count) {
     if(count < 0) count = 0;
     if(count > 10) count = 10;
     
-    uint16_t mask = (uint16_t)((1u << count) - 1u);
+    uint16_t mask = 0;
+    for (int i = 0; i < count; i++) {
+        mask = mask * 2 + 1;
+    }
+
     if (mask == last_leds) return;
     last_leds = mask;
     *LEDS_ADDR = mask;
@@ -111,20 +119,43 @@ void hardware_set_leds(int count) {
 
 void hardware_set_seg7_digit(int display, int value) {
     if (display < 0 || display > 5) return;
-    volatile uint32_t *reg = (volatile uint32_t *)(SEG7_BASE_ADDR + display * SEG7_STRIDE);
-    *reg = (value >= 0 && value < 16) ? SEG7_LUT[value] : SEG7_BLANK;
+
+    uint32_t addr = SEG7_BASE_ADDR + (display * SEG7_STRIDE);
+    volatile uint32_t *reg = (volatile uint32_t *)addr;
+
+    uint32_t pattern = SEG7_BLANK;
+    if (value >= 0 && value < 16) pattern = SEG7_LUT[value];
+    
+    *reg = pattern;
 }
 
 void hardware_display_number(unsigned int value) {
     if (value == last_number) return;
     last_number = value;
 
-    for (int i = 0; i < 6; i++) {
-        if (i == 0 || value > 0) {
-            hardware_set_seg7_digit(i, value % 10);
-            value /= 10;
-        } else {
-            hardware_set_seg7_digit(i, -1); // Blank leading zeros
+    int digits[6];
+    int digit_count = 0;
+
+    if (value == 0) {
+        digits[0] = 0;
+        digit_count = 1;
+    } else {
+        while (value > 0 && digit_count < 6) {
+            digits[digit_count] = value % 10;
+            value = value / 10;
+            digit_count++;
         }
+    }
+
+    int display = 5;
+
+    for (int i = digit_count - 1; i >= 0; i--) {
+        hardware_set_seg7_digit(display, digits[i]);
+        display--;
+    }
+
+    while (display >= 0) {
+        hardware_set_seg7_digit(display, -1);
+        display--;
     }
 }
