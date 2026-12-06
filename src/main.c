@@ -14,22 +14,6 @@ typedef enum {
     STATE_GAMEOVER
 } GameState;
 
-static void print_uint(uint32_t v) {
-    char buf[12], out[12];
-    int i = 0;
-    if (v == 0) {
-        print("0");
-        return;
-    }
-    while (v > 0) {
-        buf[i++] = (char)('0' + (v % 10));
-        v /= 10;
-    }
-    for (int j = 0; j < i; j++) out[j] = buf[i - 1 - j];
-    out[i] = '\0';
-    print(out);
-}
-
 static void print_stat_line(char *label, uint32_t cyc, uint32_t total) {
     uint32_t pct = (total > 0) ? ((cyc * 100u) / total) : 0;
     print(label);
