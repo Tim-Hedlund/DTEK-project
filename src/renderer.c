@@ -9,7 +9,7 @@
 
 
 void renderer_draw_image(uint8_t *fb, const uint8_t img[SCREEN_H][SCREEN_W]) {
-    const uint8_t *src = &img[0][0];
+    const uint8_t *src = &img[0][0]; //gör 1d
     int total_bytes    = SCREEN_W * SCREEN_H;
 
     for (int i = 0; i < total_bytes; i++) {
@@ -18,17 +18,10 @@ void renderer_draw_image(uint8_t *fb, const uint8_t img[SCREEN_H][SCREEN_W]) {
 }
 
 static void draw_background(uint8_t *fb, uint8_t ceil_color, uint8_t floor_color) {
-    uint32_t *fb32  = (uint32_t *)fb;
-    uint32_t ceil4  = (uint32_t)ceil_color  * 0x01010101u;
-    uint32_t floor4 = (uint32_t)floor_color * 0x01010101u;
+    int half_screen = SCREEN_W * (SCREEN_H / 2);
 
-    int half_words = (SCREEN_W * (SCREEN_H / 2)) / 4;
-    for (int i = 0; i < half_words; i++) {
-        fb32[i] = ceil4;
-    }
-    for (int i = half_words; i < half_words * 2; i++) {
-        fb32[i] = floor4;
-    }
+    memset(fb, ceil_color, half_screen);
+    memset(fb + half_screen, floor_color, half_screen);
 }
 
 static inline int compute_tex_x(
