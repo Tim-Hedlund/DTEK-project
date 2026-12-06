@@ -4,7 +4,7 @@
 #include "hardware.h"
 #include "assets.h"
 
-#define FOV_SCALE     43254 // ~0.66 in Q16.16 (~66 deg FOV)
+#define FOV_SCALE     43254 // ~0.66 i Q16.16 (~66 deg FOV)
 #define MAX_RAY_STEPS 28
 #define MAX_OBS       2
 #define MIN_DIST      4096  // 0.0625, avoid divide by 0
@@ -75,7 +75,6 @@ static inline void draw_textured_vspan( uint8_t *fb, int x, int y0, int y1, cons
 
 //DDA loop is fine, sists at average of 60000 cycles per frame
 //Draw loop needs modification, sits at average 800000 cycles per frame, 
-//To difficult to modify...
 void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int theme_id, RenderStats *stats) {
     uint32_t frame_start = hardware_get_cycles();
 
@@ -176,7 +175,7 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
         uint32_t t_draw_start = hardware_get_cycles();
         dda_total += (t_draw_start - t_dda_start);
 
-        // 1. Draw textured solid wall
+        //väggar
         if (hit == 1) {
             fix_t perpDist = 0;
             if (side == 0) {
@@ -203,7 +202,7 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
             draw_textured_vspan(fb, x, y0, y1, col, TEX_SIZE, TEX_MASK);
         }
 
-        // 2. Overlay textured obstacles back-to-front
+        //duck och hopp hinder
         for (int i = obs_count - 1; i >= 0; i--) {
             fix_t d = obs_dist[i];
             if (d < MIN_DIST) {
