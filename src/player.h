@@ -27,6 +27,7 @@ typedef struct {
     int is_turning;
     int target_angle;
     int turn_step;
+    int turned;
 } Player;
 
 void player_init(Player *p);
