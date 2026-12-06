@@ -14,25 +14,35 @@ typedef enum {
     STATE_GAMEOVER
 } GameState;
 
+//Tim
 static void print_stat_line(char *label, uint32_t cyc, uint32_t total) {
-    uint32_t pct = (total > 0) ? ((cyc * 100u) / total) : 0;
+    uint32_t percent = (total > 0) ? ((cyc * 100u) / total) : 0;
     print(label);
     print_dec(cyc);
     print(" cyc (");
-    print_dec(pct);
+    print_dec(percent);
     print("%)\n");
 }
 
+//Rufus
 static void update_leds(const Player *p){
     if (hardware_get_switch(5)) {
         int level = 1 + ((p->speed - PLAYER_BASE_SPEED) * 9) / (PLAYER_MAX_SPEED - PLAYER_BASE_SPEED);
         hardware_set_leds(level);
     } else {
-        int hp = (p->invuln_timer == 0 || (p->invuln_timer & 4)) ? p->health : 0;
+        int hp = 0;
+
+        if (p->invuln_timer == 0) {
+            hp = p->health;
+        } else if ((p->invuln_timer / 4) % 2 == 1) {
+            hp = p->health;
+        }
+
         hardware_set_leds(hp);
     }
 }
 
+//Främst Rufus men också Tim
 int main(void) {
     hardware_init();
 
