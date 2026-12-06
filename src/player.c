@@ -52,7 +52,7 @@ void player_update(Player *p, World *world){
     int gy = FIX_TO_INT(p->cam.y);
     uint8_t rule = world_get_rule(world, gx, gy);
 
-    if(hardware_btn_pressed()){
+    if(hardware_btn_down()){
         int sw = hardware_get_switch(9);
         
         if(sw && (rule & RULE_TURN_LEFT)){
