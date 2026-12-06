@@ -90,11 +90,12 @@ int main(void) {
 
                 //prints frame data every 60 frames
                 if ((frame_count++ % 60) == 0) {
-                    print("--- Frame Profile ---\n");
+                    print("Frame Profile: \n");
                     print_stat_line("BG fill : ", stats.bg_cycles,    stats.total_cycles);
                     print_stat_line("DDA     : ", stats.dda_cycles,   stats.total_cycles);
                     print_stat_line("Draw    : ", stats.draw_cycles,  stats.total_cycles);
                     print_stat_line("Total   : ", stats.total_cycles, stats.total_cycles);
+                    print("--------------------------");
                 }
 
                 hardware_swap_buffers();

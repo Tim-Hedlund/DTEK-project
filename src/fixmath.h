@@ -1,3 +1,5 @@
+//Allt av Tim
+
 #pragma once
 #include <stdint.h>
 

@@ -1,5 +1,6 @@
-#include "hardware.h"
+//allt av Tim
 
+#include "hardware.h"
 
 // Address list
 #define LEDS_ADDR       ((volatile uint32_t *)0x04000000)
