@@ -1,3 +1,5 @@
+//Rufus
+
 #ifndef PLAYER_H
 #define PLAYER_H
 
@@ -8,7 +10,7 @@
 
 #define PLAYER_MAX_HEALTH 3
 #define PLAYER_BASE_SPEED  (FIX_ONE / 16)
-#define PLAYER_MAX_SPEED (FIX_ONE / 6)
+#define PLAYER_MAX_SPEED (FIX_ONE / 2)
 
 typedef enum {
     ACTION_RUN = 0,
@@ -27,6 +29,7 @@ typedef struct {
     int is_turning;
     int target_angle;
     int turn_step;
+    int turned;
 } Player;
 
 void player_init(Player *p);

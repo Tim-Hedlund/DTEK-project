@@ -1,29 +1,30 @@
+//Tim
+
 #pragma once
 #include <stdint.h>
 
 #define CHUNK_SIZE   7
-#define WORLD_W      35   // 5 chunks wide (x: 0..34; current chunk is 14..20)
-#define WORLD_H      21   // 3 chunks tall (y: 0..20; current chunk is 0..6)
+#define WORLD_W      35   // 5 chunks bred
+#define WORLD_H      21   // 3 chunks hög
 #define WORLD_STRIDE 64   // Power-of-2 row width >= 35 (y << 6)
 
-// Starting tile inside bottom-center slot (2, 0)
 #define PLAYER_START_X 17
 #define PLAYER_START_Y 1
 
-// --- Visual Map Encoding ---
+//Render regler
 #define TILE_EMPTY       0x00
 #define TILE_LOW_BARRIER 0x01 // Jump obstacle
 #define TILE_HIGH_BEAM   0x02 // Duck obstacle
 #define TILE_WALL_FLAG   0x80 // Bit 7 set = solid wall
 #define TILE_WALL(tex)   (TILE_WALL_FLAG | ((tex) & 0x7F))
 
-// --- Rule Bitmask Encoding ---
-#define RULE_DEAD        0          // Fatal to enter
-#define RULE_JUMP        (1 << 0)   // Jumping allowed / required
-#define RULE_DUCK        (1 << 1)   // Ducking allowed / required
-#define RULE_TURN_LEFT   (1 << 2)   // Turning left allowed
-#define RULE_TURN_RIGHT  (1 << 3)   // Turning right allowed
-#define RULE_STRAIGHT    (1 << 4)   // Walking straight allowed
+//Player regler
+#define RULE_DEAD        0
+#define RULE_JUMP        (1 << 0)
+#define RULE_DUCK        (1 << 1)
+#define RULE_TURN_LEFT   (1 << 2)
+#define RULE_TURN_RIGHT  (1 << 3)
+#define RULE_STRAIGHT    (1 << 4)
 
 
 
@@ -34,11 +35,10 @@ typedef enum {
 } Direction;
 
 typedef struct {
-    // Flat stamped grids read by renderer.c and player.c (672 bytes each)
     uint8_t visuals[WORLD_H][WORLD_STRIDE];
     uint8_t rules[WORLD_H][WORLD_STRIDE];
 
-    // Pre-rolled chunk queue (prevents visual popping when advancing)
+    // Pre-rolled chunk queue
     uint8_t  cur_id;
     uint8_t  branch_id[3];
     uint8_t  far_id[3];

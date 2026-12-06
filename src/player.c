@@ -1,9 +1,11 @@
+//Endast Rufus
+
 #include "player.h"
 #include "hardware.h"
 
-#define SPEED_STEP (FIX_ONE / 256)
+#define SPEED_STEP (FIX_ONE / 7680)  
 #define INVULN_FRAMES 45
-#define DODGE_FRAMES 30
+#define DODGE_FRAMES 20
 #define TURN_SPEED    (ANGLE_90 / 8)
 
 void player_init(Player *p) {
@@ -20,6 +22,7 @@ void player_init(Player *p) {
     p->is_turning = 0;
     p->target_angle = 0;
     p->turn_step = 0;
+    p->turned = 0;
 }
 
 void player_damage(Player *p, int amount){
@@ -40,6 +43,8 @@ void player_update(Player *p, World *world){
     }
 
     if (p->is_turning) {
+        p->cam.z = 0;   
+        p->action_timer = 1;
         p->cam.angle = (p->cam.angle + p->turn_step) & ANGLE_MASK;
         if (p->cam.angle == p->target_angle) {
             p->is_turning = 0;
@@ -50,8 +55,8 @@ void player_update(Player *p, World *world){
     int gy = FIX_TO_INT(p->cam.y);
     uint8_t rule = world_get_rule(world, gx, gy);
 
-    if(hardware_btn_pressed()){
-        int sw = hardware_get_switch(0);
+    if(hardware_btn_down() && !p->turned){
+        int sw = hardware_get_switch(9);
         
         if(sw && (rule & RULE_TURN_LEFT)){
             p->cam.x = INT_TO_FIX(gx) + FIX_HALF;
@@ -59,6 +64,7 @@ void player_update(Player *p, World *world){
             p->target_angle = (p->cam.angle - ANGLE_90) & ANGLE_MASK;
             p->turn_step = -TURN_SPEED;
             p->is_turning = 1;
+            p->turned = 1;
             return;
         } else if(!sw && (rule & RULE_TURN_RIGHT)){
             p->cam.x = INT_TO_FIX(gx) + FIX_HALF;
@@ -66,6 +72,7 @@ void player_update(Player *p, World *world){
             p->target_angle = (p->cam.angle + ANGLE_90) & ANGLE_MASK;
             p->turn_step = TURN_SPEED;
             p->is_turning = 1;
+            p->turned = 1;
             return;
         } else if(p->action == ACTION_RUN){
             if(sw){
@@ -97,21 +104,24 @@ void player_update(Player *p, World *world){
         world_advance(world, DIR_NORTH);
         p->cam.y -= INT_TO_FIX(CHUNK_SIZE);
         p->score++;
+        p->turned = 0;
     } else if(gx >= CHUNK_SIZE * 3){
         world_advance(world, DIR_EAST);
         p->cam.x = INT_TO_FIX(PLAYER_START_X) + FIX_HALF;
         p->cam.y = FIX_HALF;
         p->cam.angle = 0;
         p->score++;
+        p->turned = 0;
     } else if(gx < CHUNK_SIZE * 2){
         world_advance(world, DIR_WEST);
         p->cam.x = INT_TO_FIX(PLAYER_START_X) + FIX_HALF;
         p->cam.y = FIX_HALF;
         p->cam.angle = 0;
         p->score++;
+        p->turned = 0;        
     }
 
-    p->speed = PLAYER_BASE_SPEED + p->score * SPEED_STEP;
+    p->speed += SPEED_STEP;
     if (p->speed > PLAYER_MAX_SPEED) {
         p->speed = PLAYER_MAX_SPEED;
     }

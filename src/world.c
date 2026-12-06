@@ -1,8 +1,7 @@
+//Hela filen av Tim
+
 #include "world.h"
 
-// ============================================================
-// Private Chunk Blueprints (7x7, 1-wide corridor at index 3)
-// ============================================================
 #define EXIT_NORTH (1 << DIR_NORTH)
 #define EXIT_EAST  (1 << DIR_EAST)
 #define EXIT_WEST  (1 << DIR_WEST)
@@ -153,19 +152,22 @@ static void decode_tile(uint8_t sym, uint8_t *vis_out, uint8_t *rule_out) {
 }
 
 static void stamp_chunk(World *world, uint8_t chunk_id, int cx, int cy, Direction facing) {
-    const Chunk *c = &CHUNKS[chunk_id];
     int ox = cx * CHUNK_SIZE;
     int oy = cy * CHUNK_SIZE;
 
     for (int ly = 0; ly < CHUNK_SIZE; ly++) {
-        // Flip row index so row 0 in CHUNKS[] maps to top (ly = 6)
-        const uint8_t *row = c->tiles[CHUNK_SIZE - 1 - ly];
+        int src_y = CHUNK_SIZE - 1 - ly;
 
         for (int lx = 0; lx < CHUNK_SIZE; lx++) {
-            uint8_t vis, rule;
-            decode_tile(row[lx], &vis, &rule);
+            uint8_t sym = CHUNKS[chunk_id].tiles[src_y][lx];
+            uint8_t vis = 0;
+            uint8_t rule = 0;
 
-            int wx, wy;
+            decode_tile(sym, &vis, &rule);
+
+            int wx = 0;
+            int wy = 0;
+
             if (facing == DIR_NORTH) {
                 wx = ox + lx;
                 wy = oy + ly;
@@ -191,10 +193,10 @@ static void rebuild_grid(World *world) {
         }
     }
 
-    const Chunk *cur = &CHUNKS[world->cur_id];
+    uint8_t cur_exits = CHUNKS[world->cur_id].exits;
     stamp_chunk(world, world->cur_id, 2, 0, DIR_NORTH);
 
-    if (cur->exits & EXIT_NORTH) {
+    if (cur_exits & EXIT_NORTH) {
         uint8_t next_id = world->branch_id[DIR_NORTH];
         stamp_chunk(world, next_id, 2, 1, DIR_NORTH);
 
@@ -203,7 +205,7 @@ static void rebuild_grid(World *world) {
         }
     }
 
-    if (cur->exits & EXIT_EAST) {
+    if (cur_exits & EXIT_EAST) {
         uint8_t next_id = world->branch_id[DIR_EAST];
         stamp_chunk(world, next_id, 3, 0, DIR_EAST);
 
@@ -212,7 +214,7 @@ static void rebuild_grid(World *world) {
         }
     }
 
-    if (cur->exits & EXIT_WEST) {
+    if (cur_exits & EXIT_WEST) {
         uint8_t next_id = world->branch_id[DIR_WEST];
         stamp_chunk(world, next_id, 1, 0, DIR_WEST);
 
@@ -233,7 +235,7 @@ void world_init(World *world, uint32_t seed) {
 
     for (int d = 0; d < 3; d++) {
         world->branch_id[d] = pick_random_chunk(world);
-        world->far_id[d]    = pick_random_chunk(world);
+        world->far_id[d] = pick_random_chunk(world);
     }
 
     rebuild_grid(world);

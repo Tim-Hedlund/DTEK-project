@@ -1,15 +1,17 @@
+//Hela filen av Tim
+
 #include "renderer.h"
 #include "hardware.h"
 #include "assets.h"
 
-#define FOV_SCALE     43254 // ~0.66 in Q16.16 (~66 deg FOV)
+#define FOV_SCALE     43254 // ~0.66 i Q16.16 (~66 deg FOV)
 #define MAX_RAY_STEPS 28
 #define MAX_OBS       2
 #define MIN_DIST      4096  // 0.0625, avoid divide by 0
 
 
 void renderer_draw_image(uint8_t *fb, const uint8_t img[SCREEN_H][SCREEN_W]) {
-    const uint8_t *src = &img[0][0];
+    const uint8_t *src = &img[0][0]; //gör 1d
     int total_bytes    = SCREEN_W * SCREEN_H;
 
     for (int i = 0; i < total_bytes; i++) {
@@ -18,25 +20,21 @@ void renderer_draw_image(uint8_t *fb, const uint8_t img[SCREEN_H][SCREEN_W]) {
 }
 
 static void draw_background(uint8_t *fb, uint8_t ceil_color, uint8_t floor_color) {
-    uint32_t *fb32  = (uint32_t *)fb;
-    uint32_t ceil4  = (uint32_t)ceil_color  * 0x01010101u;
+    uint32_t *fb32 = (uint32_t *)fb;
+    uint32_t ceil4 = (uint32_t)ceil_color * 0x01010101u;
     uint32_t floor4 = (uint32_t)floor_color * 0x01010101u;
 
     int half_words = (SCREEN_W * (SCREEN_H / 2)) / 4;
+
     for (int i = 0; i < half_words; i++) {
         fb32[i] = ceil4;
     }
-    for (int i = half_words; i < half_words * 2; i++) {
+        for (int i = half_words; i < half_words * 2; i++) {
         fb32[i] = floor4;
     }
 }
 
-static inline int compute_tex_x(
-    const Camera *cam,
-    fix_t dist,
-    fix_t rayDirX, fix_t rayDirY,
-    int side
-) {
+static inline int compute_tex_x(const Camera *cam, fix_t dist, fix_t rayDirX, fix_t rayDirY, int side) {
     fix_t wallX;
     if (side == 0) {
         wallX = cam->y + fix_mul(dist, rayDirY);
@@ -53,15 +51,7 @@ static inline int compute_tex_x(
     return texX;
 }
 
-static inline void draw_textured_vspan(
-    uint8_t *fb,
-    int x,
-    int y0,
-    int y1,
-    const uint8_t *tex_col,
-    int tex_h,
-    int tex_mask
-) {
+static inline void draw_textured_vspan( uint8_t *fb, int x, int y0, int y1, const uint8_t *tex_col, int tex_h, int tex_mask) {
     int spanH = y1 - y0;
     if (spanH <= 0) return;
 
@@ -84,7 +74,7 @@ static inline void draw_textured_vspan(
 }
 
 //DDA loop is fine, sists at average of 60000 cycles per frame
-//Draw loop needs modification, sits at average 800000 cycles per frame
+//Draw loop needs modification, sits at average 800000 cycles per frame, 
 void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int theme_id, RenderStats *stats) {
     uint32_t frame_start = hardware_get_cycles();
 
@@ -101,6 +91,7 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
     int startMapX = FIX_TO_INT(cam->x);
     int startMapY = FIX_TO_INT(cam->y);
 
+    fix_t screen_h_fix = INT_TO_FIX(SCREEN_H);
     fix_t cameraX = -FIX_ONE;
     const fix_t cameraX_step = (2 * FIX_ONE) / SCREEN_W;
 
@@ -119,8 +110,10 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
 
         int mapX = startMapX;
         int mapY = startMapY;
-        int stepX, stepY;
-        fix_t sideDistX, sideDistY;
+        int stepX = 0;
+        int stepY = 0;
+        fix_t sideDistX = 0;
+        fix_t sideDistY = 0;
 
         if (rayDirX < 0) {
             stepX = -1;
@@ -139,11 +132,11 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
         }
 
         uint8_t obs_type[MAX_OBS];
-        fix_t   obs_dist[MAX_OBS];
+        fix_t obs_dist[MAX_OBS];
         uint8_t obs_side[MAX_OBS];
-        int     obs_count = 0;
+        int obs_count = 0;
 
-        int hit  = 0;
+        int hit = 0;
         int side = 0;
 
         for (int step = 0; step < MAX_RAY_STEPS; step++) {
@@ -157,21 +150,23 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
                 side = 1;
             }
 
-            if ((unsigned)mapX >= WORLD_W || (unsigned)mapY >= WORLD_H) {
+            if (mapX < 0 || mapX >= WORLD_W || mapY < 0 || mapY >= WORLD_H) {
                 break;
             }
 
             uint8_t tile = world->visuals[mapY][mapX];
-            if (tile & TILE_WALL_FLAG) {
+            if ((tile & TILE_WALL_FLAG) != 0) {
                 hit = 1;
                 break;
             } else if (tile != TILE_EMPTY && obs_count < MAX_OBS) {
                 obs_type[obs_count] = tile;
+
                 if (side == 0) {
                     obs_dist[obs_count] = sideDistX - deltaDistX;
                 } else {
                     obs_dist[obs_count] = sideDistY - deltaDistY;
                 }
+
                 obs_side[obs_count] = (uint8_t)side;
                 obs_count++;
             }
@@ -180,45 +175,61 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
         uint32_t t_draw_start = hardware_get_cycles();
         dda_total += (t_draw_start - t_dda_start);
 
-        // 1. Draw textured solid wall
-        if (hit) {
-            fix_t perpDist;
+        //väggar
+        if (hit == 1) {
+            fix_t perpDist = 0;
             if (side == 0) {
                 perpDist = sideDistX - deltaDistX;
             } else {
                 perpDist = sideDistY - deltaDistY;
             }
-            if (perpDist < MIN_DIST) perpDist = MIN_DIST;
 
-            int lineH  = (SCREEN_H << FIX_SHIFT) / perpDist;
-            int zShift = (int)(((int64_t)lineH * cam->z) >> FIX_SHIFT);
-            int y0     = (SCREEN_H - lineH) / 2 + zShift;
-            int y1     = y0 + lineH;
+            if (perpDist < MIN_DIST) {
+                perpDist = MIN_DIST;
+            }
+
+            int lineH = screen_h_fix / perpDist;
+            int64_t z_scaled = (int64_t)lineH * cam->z;
+            int zShift = (int)(z_scaled >> FIX_SHIFT);
+
+            int y0 = (SCREEN_H - lineH) / 2 + zShift;
+            int y1 = y0 + lineH;
 
             int texX = compute_tex_x(cam, perpDist, rayDirX, rayDirY, side);
-            const uint8_t *col = theme->wall[texX & TEX_MASK];
+            int tex_index = texX & TEX_MASK;
+            const uint8_t *col = theme->wall[tex_index];
+
             draw_textured_vspan(fb, x, y0, y1, col, TEX_SIZE, TEX_MASK);
         }
 
-        // 2. Overlay textured obstacles back-to-front
+        //duck och hopp hinder
         for (int i = obs_count - 1; i >= 0; i--) {
             fix_t d = obs_dist[i];
-            if (d < MIN_DIST) d = MIN_DIST;
+            if (d < MIN_DIST) {
+                d = MIN_DIST;
+            }
 
-            int lineH  = (SCREEN_H << FIX_SHIFT) / d;
-            int zShift = (int)(((int64_t)lineH * cam->z) >> FIX_SHIFT);
-            int y0     = (SCREEN_H - lineH) / 2 + zShift;
-            int y1     = y0 + lineH;
+            int lineH = screen_h_fix / d;
+            int64_t z_scaled = (int64_t)lineH * cam->z;
+            int zShift = (int)(z_scaled >> FIX_SHIFT);
+
+            int y0 = (SCREEN_H - lineH) / 2 + zShift;
+            int y1 = y0 + lineH;
 
             int texX = compute_tex_x(cam, d, rayDirX, rayDirY, obs_side[i]);
+            int tex_index = texX & TEX_MASK;
 
             if (obs_type[i] == TILE_LOW_BARRIER) {
-                int barTop = y1 - ((lineH * 3) >> 3);
-                const uint8_t *col = theme->low_bar[texX & TEX_MASK];
+                int barHeight = (lineH * 3) / 8;
+                int barTop = y1 - barHeight;
+                const uint8_t *col = theme->low_bar[tex_index];
+
                 draw_textured_vspan(fb, x, barTop, y1, col, OBS_TEX_H, OBS_TEX_MASK);
             } else if (obs_type[i] == TILE_HIGH_BEAM) {
-                int beamBot = y0 + ((lineH * 2) / 5);
-                const uint8_t *col = theme->high_bar[texX & TEX_MASK];
+                int beamHeight = (lineH * 2) / 5;
+                int beamBot = y0 + beamHeight;
+                const uint8_t *col = theme->high_bar[tex_index];
+
                 draw_textured_vspan(fb, x, y0, beamBot, col, OBS_TEX_H, OBS_TEX_MASK);
             }
         }
@@ -226,10 +237,10 @@ void renderer_draw_frame(uint8_t *fb, const World *world, const Camera *cam, int
         draw_total += (hardware_get_cycles() - t_draw_start);
     }
 
-    if (stats) {
-        stats->bg_cycles    = bg_end - frame_start;
-        stats->dda_cycles   = dda_total;
-        stats->draw_cycles  = draw_total;
+    if (stats != 0) {
+        stats->bg_cycles = bg_end - frame_start;
+        stats->dda_cycles = dda_total;
+        stats->draw_cycles = draw_total;
         stats->total_cycles = hardware_get_cycles() - frame_start;
     }
 }
