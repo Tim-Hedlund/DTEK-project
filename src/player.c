@@ -54,7 +54,6 @@ void player_update(Player *p, World *world){
     uint8_t rule = world_get_rule(world, gx, gy);
 
     if(hardware_btn_down() && !p->turned){
-        p->turned = 1;
         int sw = hardware_get_switch(9);
         
         if(sw && (rule & RULE_TURN_LEFT)){
@@ -63,6 +62,7 @@ void player_update(Player *p, World *world){
             p->target_angle = (p->cam.angle - ANGLE_90) & ANGLE_MASK;
             p->turn_step = -TURN_SPEED;
             p->is_turning = 1;
+            p->turned = 1;
             return;
         } else if(!sw && (rule & RULE_TURN_RIGHT)){
             p->cam.x = INT_TO_FIX(gx) + FIX_HALF;
@@ -70,6 +70,7 @@ void player_update(Player *p, World *world){
             p->target_angle = (p->cam.angle + ANGLE_90) & ANGLE_MASK;
             p->turn_step = TURN_SPEED;
             p->is_turning = 1;
+            p->turned = 1;
             return;
         } else if(p->action == ACTION_RUN){
             if(sw){
