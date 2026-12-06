@@ -3,7 +3,7 @@
 #include "player.h"
 #include "hardware.h"
 
-#define SPEED_STEP (FIX_ONE / 256)
+#define SPEED_STEP (FIX_ONE / 7680)  
 #define INVULN_FRAMES 45
 #define DODGE_FRAMES 30
 #define TURN_SPEED    (ANGLE_90 / 8)
@@ -119,7 +119,7 @@ void player_update(Player *p, World *world){
         p->turned = 0;        
     }
 
-    p->speed = PLAYER_BASE_SPEED + SPEED_STEP;
+    p->speed += SPEED_STEP;
     if (p->speed > PLAYER_MAX_SPEED) {
         p->speed = PLAYER_MAX_SPEED;
     }
