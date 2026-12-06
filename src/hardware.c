@@ -98,8 +98,11 @@ int hardware_get_switch(int index) {
     return (switches_now >> index) & 1;
 }
 
-void hardware_set_leds(uint16_t mask) {
-    mask &= 0x3FF;
+void hardware_set_leds(int count) {
+    if(count < 0) count = 0;
+    if(count > 10) count = 10;
+    
+    uint16_t mask = (uint16_t)((1u << count) - 1u);
     if (mask == last_leds) return;
     last_leds = mask;
     *LEDS_ADDR = mask;

@@ -8,6 +8,12 @@
 
 void handle_interrupt(unsigned _irq) {}
 
+typedef enum {
+    STATE_TITLE,
+    STATE_PLAYING,
+    STATE_GAMEOVER
+} GameState;
+
 static void print_uint(uint32_t v) {
     char buf[12], out[12];
     int i = 0;
@@ -33,14 +39,22 @@ static void print_stat_line(char *label, uint32_t cyc, uint32_t total) {
     print("%)\n");
 }
 
+static void update_leds(const Player *p){
+    if (hardware_get_switch(5)) {
+        int level = 1 + ((p->speed - PLAYER_BASE_SPEED) * 9) / (PLAYER_MAX_SPEED - PLAYER_BASE_SPEED);
+        hardware_set_leds(level);
+    } else {
+        int hp = (p->invuln_timer == 0 || (p->invuln_timer & 4)) ? p->health : 0;
+        hardware_set_leds(hp);
+    }
+}
+
 int main(void) {
     hardware_init();
 
     World world;
-    world_init(&world, hardware_get_cycles());
-
     Player player;
-    player_init(&player);
+    GameState state = STATE_TITLE;
     uint32_t    frame_count = 0;
 
     //display main menu/intro screen
@@ -50,81 +64,59 @@ int main(void) {
     while (1) {
         hardware_poll_input();
 
-        if (hardware_btn_down()) {
-            break;
-        }
-    }
+        switch (state) {
+            case STATE_TITLE:
+                if (hardware_btn_pressed()) {
+                    world_init(&world, hardware_get_cycles());
+                    player_init(&player);
+                    state = STATE_PLAYING;
+                }
+                break;
+            
+            case STATE_PLAYING: {
+                player_update(&player, &world);
 
-    while (1) {
+                if(!player_is_alive(&player)) {
+                    state = STATE_GAMEOVER; 
+                    break;
+                }
 
-        //INPUT:
-        hardware_poll_input();
-        player_update(&player, &world);
+                update_leds(&player);
 
-        /* movement and turning has been moved to the player.c file instead of being here
-        //Turning (bad as it doesnt lock the player to the center and only uses the switch)
-        if (hardware_get_switch(1)) cam.angle = (cam.angle + turn_speed) & ANGLE_MASK;
-        if (hardware_get_switch(2)) cam.angle = (cam.angle - turn_speed) & ANGLE_MASK;
+                int theme_id = THEME_BRICK;
 
-        //move forward, should be permanent and move_speed should increase over time, should probably be moved to player
-        if (hardware_get_switch(0)) {
-            cam.x += fix_mul(fix_sin(cam.angle), move_speed);
-            cam.y += fix_mul(fix_cos(cam.angle), move_speed);
+                if (hardware_get_switch(4)) {
+                    theme_id = THEME_MOSSY;
+                }
 
-            int gx = FIX_TO_INT(cam.x);
-            int gy = FIX_TO_INT(cam.y);
-            if (gy >= CHUNK_SIZE) {
-                world_advance(&world, DIR_NORTH);
-                cam.y -= INT_TO_FIX(CHUNK_SIZE);
-            } else if (gx >= CHUNK_SIZE * 3) {
-                world_advance(&world, DIR_EAST);
-                cam.x = INT_TO_FIX(PLAYER_START_X) + FIX_HALF;
-                cam.y = FIX_HALF;
-                cam.angle = 0;
-            } else if (gx < CHUNK_SIZE * 2) {
-                world_advance(&world, DIR_WEST);
-                cam.x = INT_TO_FIX(PLAYER_START_X) + FIX_HALF;
-                cam.y = FIX_HALF;
-                cam.angle = 0;
+                RenderStats stats;
+                renderer_draw_frame(hardware_get_backbuffer(), &world, &player.cam, theme_id, &stats);
+            
+                hardware_display_number(player.score);
+
+                //prints frame data every 60 frames
+                if ((frame_count++ % 60) == 0) {
+                    print("--- Frame Profile ---\n");
+                    print_stat_line("BG fill : ", stats.bg_cycles,    stats.total_cycles);
+                    print_stat_line("DDA     : ", stats.dda_cycles,   stats.total_cycles);
+                    print_stat_line("Draw    : ", stats.draw_cycles,  stats.total_cycles);
+                    print_stat_line("Total   : ", stats.total_cycles, stats.total_cycles);
+                }
+
+                hardware_swap_buffers();
+                break;
             }
-        }
 
-        //basic jump
-        if (hardware_btn_down())         cam.z =  FIX_HALF / 2;
-        
-        //basic duck
-        else if (hardware_get_switch(3)) cam.z = -FIX_HALF / 2;
+            case STATE_GAMEOVER:
+                hardware_display_number(player.score);
+                hardware_set_leds(0);
 
-        //standing
-        else                             cam.z =  0;
-
-        */
-
-        //theme selector, dont quite know how this should work when finished
-        int theme_id = THEME_BRICK;
-        if (hardware_get_switch(4)) {
-            theme_id = THEME_MOSSY;
-        }
-
-        //RENDERING:
-        RenderStats stats;
-        renderer_draw_frame(hardware_get_backbuffer(), &world, &player.cam, theme_id, &stats);
-
-        //fps display on 7segment
-        if (stats.total_cycles > 0) {
-            hardware_display_number(30000000u / stats.total_cycles);
-        }
-
-        //prints frame data every 60 frames
-        if ((frame_count++ % 60) == 0) {
-            print("--- Frame Profile ---\n");
-            print_stat_line("BG fill : ", stats.bg_cycles,    stats.total_cycles);
-            print_stat_line("DDA     : ", stats.dda_cycles,   stats.total_cycles);
-            print_stat_line("Draw    : ", stats.draw_cycles,  stats.total_cycles);
-            print_stat_line("Total   : ", stats.total_cycles, stats.total_cycles);
-        }
-
-
-        hardware_swap_buffers();
+                if(hardware_btn_pressed()) {
+                    world_init(&world, hardware_get_cycles());
+                    player_init(&player);
+                    state = STATE_PLAYING;
+                }
+                break;
+        }   
     }
 }
