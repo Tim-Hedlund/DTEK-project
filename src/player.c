@@ -1,3 +1,5 @@
+//Endast Rufus
+
 #include "player.h"
 #include "hardware.h"
 
@@ -51,7 +53,7 @@ void player_update(Player *p, World *world){
     uint8_t rule = world_get_rule(world, gx, gy);
 
     if(hardware_btn_pressed()){
-        int sw = hardware_get_switch(0);
+        int sw = hardware_get_switch(9);
         
         if(sw && (rule & RULE_TURN_LEFT)){
             p->cam.x = INT_TO_FIX(gx) + FIX_HALF;
