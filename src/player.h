@@ -8,7 +8,7 @@
 
 #define PLAYER_MAX_HEALTH 3
 #define PLAYER_BASE_SPEED  (FIX_ONE / 16)
-#define PLAYER_MAX_SPEED (FIX_ONE / 6)
+#define PLAYER_MAX_SPEED (FIX_ONE / 2)
 
 typedef enum {
     ACTION_RUN = 0,
