@@ -95,7 +95,7 @@ int main(void) {
                     print_stat_line("DDA     : ", stats.dda_cycles,   stats.total_cycles);
                     print_stat_line("Draw    : ", stats.draw_cycles,  stats.total_cycles);
                     print_stat_line("Total   : ", stats.total_cycles, stats.total_cycles);
-                    print("--------------------------");
+                    print("-------------------------- \n");
                 }
 
                 hardware_swap_buffers();
